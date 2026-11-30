@@ -90,6 +90,13 @@ The route answers 201 `{"message":"You are registered"}` or the error with its s
 ### Where the code does not follow the layering
 `src/db/seed.js` belongs to the data layer but imports `hashPassword` from `src/services/password.js`, so the data layer depends on the service layer, the opposite of the intended direction. I left it because the seed is a development script, not part of the request path; the right fix is to move the password helpers to a shared module such as `src/lib/password.js`.
 
+### Where each screen is rendered
+| Screen | Rendered | Why | What the user sees while data loads |
+| --- | --- | --- | --- |
+| Login and sign-up (`/login`) | on the server, as a static HTML file | it needs no data, so it appears at once even when the database or a sleeping instance is slow | nothing to wait for; the form is usable immediately, and only the result of Sign in or Sign up arrives later |
+| Events (`/events`) | in the browser | free places and the Register/Cancel button change after every registration, and the page updates one card without reloading | "Loading events…" until `/api/events` answers; `/api/auth/me` and `/api/events` start only after `events.js` has loaded |
+| Organizer section and account (on `/events`) | in the browser | shown only to organizers or depending on the linked Google account, which the page learns from `/api/auth/me` after it arrives | the section appears after `/api/auth/me`; the attendee list shows its own loading text, and "Suggest description" shows that it is working until the draft arrives |
+
 ## Acceptance criteria
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
      test('AC-3 a booking that overlaps another is refused with 409', ...).
