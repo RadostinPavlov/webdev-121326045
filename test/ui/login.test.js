@@ -58,3 +58,45 @@ test('AC-7 signup displays an existing-email error from the API', async () => {
 
     assert.deepEqual(messages, ['Email is already registered']);
 });
+
+test('Google sign-in availability reveals the button only when configured', async () => {
+    const visibility = [];
+    let configured = true;
+    const page = createLoginPage({
+        async fetch(path) {
+            assert.equal(path, '/api/auth/google/status');
+            return { ok: configured };
+        },
+        redirect() {},
+        showLoginMessage() {},
+        showSignupMessage() {},
+        showGoogleButton(visible) {
+            visibility.push(visible);
+        }
+    });
+
+    await page.checkGoogleAvailability();
+    configured = false;
+    await page.checkGoogleAvailability();
+
+    assert.deepEqual(visibility, [true, false]);
+});
+
+test('Google sign-in availability keeps the button hidden when the check fails', async () => {
+    const visibility = [];
+    const page = createLoginPage({
+        async fetch() {
+            throw new Error('Unavailable');
+        },
+        redirect() {},
+        showLoginMessage() {},
+        showSignupMessage() {},
+        showGoogleButton(visible) {
+            visibility.push(visible);
+        }
+    });
+
+    await page.checkGoogleAvailability();
+
+    assert.deepEqual(visibility, [false]);
+});

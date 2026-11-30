@@ -76,5 +76,16 @@
         }
     }
 
-    return { render };
+    function renderGoogleAccount(status) {
+        if (status?.hasPassword === true && status.googleLinked === false) {
+            return `<form id="googleLinkForm">
+                <label for="googleLinkPassword">Re-enter your password to link Google</label>
+                <input id="googleLinkPassword" type="password" autocomplete="current-password" required>
+                <button type="submit">Link Google</button>
+            </form>`;
+        }
+        return '<p role="status">Google is linked</p>';
+    }
+
+    return { render, renderGoogleAccount };
 }));

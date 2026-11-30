@@ -26,7 +26,14 @@
         });
     }
 
-    function createEventsPage({ fetch, render, redirect, renderOrganizer = () => {} }) {
+    function createEventsPage({
+        fetch,
+        render,
+        redirect,
+        renderOrganizer = () => {},
+        renderAccountMessage = () => {},
+        renderGoogleAccount = () => {}
+    }) {
         let events = [];
         let currentUser = null;
         let organizerState = {
@@ -78,6 +85,28 @@
                 audience: event.audience ?? '',
                 notes: event.notes ?? ''
             };
+        }
+
+        async function linkGoogle(password) {
+            try {
+                const response = await fetch('/api/auth/google/link', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    renderAccountMessage(result.error || 'Could not link Google.');
+                    return;
+                }
+                if (typeof result.authorizationUrl !== 'string') {
+                    throw new TypeError('The Google link response must include an authorization URL');
+                }
+                redirect(result.authorizationUrl);
+            } catch (error) {
+                console.error('Could not start Google linking:', error);
+                renderAccountMessage('Could not link Google. Please try again.');
+            }
         }
 
         async function loadAttendees(organizerEvents, message) {
@@ -223,6 +252,10 @@
             async loadEvents(user = currentUser) {
                 currentUser = user;
                 await loadEvents();
+            },
+            linkGoogle,
+            setGoogleAccountStatus(status) {
+                renderGoogleAccount(status);
             },
             async createEvent(event) {
                 transitionAssistant({
@@ -374,6 +407,9 @@
         const container = document.getElementById('eventsList');
         const organizerContainer = document.getElementById('organizerSection');
         const logoutButton = document.getElementById('logoutBtn');
+        const accountSection = document.getElementById('accountSection');
+        const googleAccountContent = document.getElementById('googleAccountContent');
+        const accountMessage = document.getElementById('accountMessage');
         const page = createEventsPage({
             fetch: root.fetch.bind(root),
             render(state) {
@@ -383,9 +419,41 @@
                 organizerContainer.innerHTML = root.OrganizerView.render(state);
                 organizerContainer.hidden = state.visible !== true;
             },
+            renderAccountMessage(message) {
+                accountMessage.textContent = message;
+            },
+            renderGoogleAccount(status) {
+                googleAccountContent.innerHTML = root.EventsView.renderGoogleAccount(status);
+            },
             redirect(path) {
                 root.location.href = path;
             }
+        });
+
+        const googleMessages = {
+            linked: 'Google account linked.',
+            'identity-linked': 'This Google account is already linked to another account.',
+            'email-unverified': 'Google must provide a verified email address.',
+            'invalid-state': 'Google linking could not be verified. Please try again.'
+        };
+        const googleResult = new URLSearchParams(root.location.search).get('google');
+        if (googleResult && googleMessages[googleResult]) {
+            accountMessage.textContent = googleMessages[googleResult];
+        }
+        root.fetch('/api/auth/google/status')
+            .then((response) => {
+                accountSection.hidden = !response.ok;
+            })
+            .catch((error) => {
+                console.error('Could not check Google sign-in availability:', error);
+            });
+
+        googleAccountContent.addEventListener('submit', (event) => {
+            if (!event.target.matches('#googleLinkForm')) {
+                return;
+            }
+            event.preventDefault();
+            page.linkGoogle(googleAccountContent.querySelector('#googleLinkPassword').value);
         });
 
         container.addEventListener('click', (event) => {
@@ -451,6 +519,7 @@
                     throw new Error('Could not load the signed-in user');
                 }
                 const result = await response.json();
+                page.setGoogleAccountStatus(result.googleAccount);
                 return result.user;
             })
             .then((user) => {

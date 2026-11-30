@@ -189,3 +189,14 @@ Read with `git diff --stat ab22335 HEAD` and `git diff ab22335 HEAD` (ab22335 is
   - coverage gate: test.skip on the AC-1 service test gave "99.56% line coverage does not meet threshold of 100%"; pushed as "coverage gate, broken on purpose" and the CI coverage job was red (run #10); restored, pushed as "coverage gate" and every CI job was green (run #11)
 - Went wrong: the agent claimed PUBLIC_BASE_URL and the Google client variables were unused and removed them from .env.example, which made checks/ex2.mjs and the CI spec job fail; it also edited docs/UI.md and ticked items it had not checked in a browser. Both were reverted on my instruction
 - Changed by hand: reverted docs/UI.md; approved removing the unused dotenv dependency after the agent asked first
+
+## 2026-11-30 · Exercise 4: deploy and Google sign-in (Copilot)
+- Goal: database on Neon, the app on Render, and Google sign-in with account linking
+- Delegated: Google OAuth with state and PKCE in src/lib/ and a service, migration 006 for user_identities, the sign-in button and the account section; then hiding the link section from Google-only accounts
+- Checkpoints:
+  - Neon: the first db:setup from the codespace timed out (ETIMEDOUT on every address); port 5432 was open, and it worked with NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000, so Node had given each address too little time
+  - Render: Docker, Frankfurt, Free; /health returned {"status":"ok","db":"ok"}; the site serves the login page over HTTPS; course.json has the live URL; the live checks in checks/ex4.mjs pass
+  - Google sign-in in the codespace: the first try gave redirect_uri_mismatch because PUBLIC_BASE_URL in .env was http://localhost:3000; with the codespace URL it signed me in
+  - npm test pass, npm run coverage passes (services 100%); ex2 32/32, ex3 18/18
+- Went wrong: the account section offered "Re-enter your password to link Google" to a Google-only account with no password; fixed on my request. A screenshot I sent showed the Neon password and SESSION_SECRET in clear text, so I reset the Neon password and generated a new SESSION_SECRET before the first deploy
+- Changed by hand: created the Neon project and the Render service; set every Render variable in the dashboard; created the Google OAuth client and its two redirect URIs; set PUBLIC_BASE_URL and the Google client in .env

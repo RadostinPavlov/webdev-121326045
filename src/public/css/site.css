@@ -187,6 +187,21 @@ label {
     margin-top: var(--space-2);
 }
 
+.login-card .google-signin {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--space-1);
+    background: var(--action);
+    color: var(--button-text);
+    text-decoration: none;
+}
+
+.login-card .google-signin[hidden] {
+    display: none;
+}
+
 .login-card section {
     margin-top: var(--space-6);
     padding-top: var(--space-4);

@@ -10,7 +10,22 @@
         page.mount(document, root);
     }
 }(globalThis, function () {
-    function createLoginPage({ fetch, redirect, showLoginMessage, showSignupMessage }) {
+    function createLoginPage({
+        fetch,
+        redirect,
+        showLoginMessage,
+        showSignupMessage,
+        showGoogleButton = () => {}
+    }) {
+        async function checkGoogleAvailability() {
+            try {
+                const response = await fetch('/api/auth/google/status');
+                showGoogleButton(response.ok);
+            } catch {
+                showGoogleButton(false);
+            }
+        }
+
         async function login(email, password) {
             try {
                 const response = await fetch('/api/auth/login', {
@@ -51,12 +66,13 @@
             }
         }
 
-        return { login, signup };
+        return { login, signup, checkGoogleAvailability };
     }
 
     function mount(document, root) {
         const loginMessage = document.getElementById('loginMessage');
         const signupMessage = document.getElementById('signupMessage');
+        const googleSignIn = document.getElementById('googleSignIn');
         const page = createLoginPage({
             fetch: root.fetch.bind(root),
             redirect(path) {
@@ -67,8 +83,24 @@
             },
             showSignupMessage(message) {
                 signupMessage.textContent = message;
+            },
+            showGoogleButton(visible) {
+                googleSignIn.hidden = !visible;
             }
         });
+
+        const googleErrors = {
+            'password-account': 'This email already has a password account. Sign in with your password and link Google from your account.',
+            'identity-linked': 'This Google account is already linked to another account.',
+            'email-unverified': 'Google must provide a verified email address.',
+            'invalid-state': 'Google sign-in could not be verified. Please try again.',
+            'link-session-expired': 'Your session expired. Sign in again to link Google.'
+        };
+        const googleError = new URLSearchParams(root.location.search).get('googleError');
+        if (googleError && googleErrors[googleError]) {
+            loginMessage.textContent = googleErrors[googleError];
+        }
+        page.checkGoogleAvailability();
 
         document.getElementById('loginForm').addEventListener('submit', (event) => {
             event.preventDefault();

@@ -142,3 +142,71 @@ test('AC-19 an unavailable API shows the exact error-state message', async (t) =
         /Could not load events\. Please try again\./
     );
 });
+
+test('Google linking re-enters the password and redirects to the authorization URL', async () => {
+    const requests = [];
+    const redirects = [];
+    const page = createEventsPage({
+        async fetch(url, options) {
+            requests.push({ url, options });
+            return response(200, {
+                authorizationUrl: 'https://accounts.google.test/authorize'
+            });
+        },
+        render() {},
+        redirect(path) {
+            redirects.push(path);
+        }
+    });
+
+    await page.linkGoogle('correct-password');
+
+    assert.deepEqual(requests[0], {
+        url: '/api/auth/google/link',
+        options: {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: 'correct-password' })
+        }
+    });
+    assert.deepEqual(redirects, ['https://accounts.google.test/authorize']);
+});
+
+test('Google linking displays a password verification error without redirecting', async () => {
+    const messages = [];
+    const redirects = [];
+    const page = createEventsPage({
+        async fetch() {
+            return response(401, { error: 'Invalid password' });
+        },
+        render() {},
+        renderAccountMessage(message) {
+            messages.push(message);
+        },
+        redirect(path) {
+            redirects.push(path);
+        }
+    });
+
+    await page.linkGoogle('wrong-password');
+
+    assert.deepEqual(messages, ['Invalid password']);
+    assert.deepEqual(redirects, []);
+});
+
+test('Google account section only offers linking to password users without a linked identity', () => {
+    assert.match(
+        EventsView.renderGoogleAccount({ hasPassword: true, googleLinked: false }),
+        /Re-enter your password to link Google/
+    );
+    for (const status of [
+        { hasPassword: false, googleLinked: false },
+        { hasPassword: true, googleLinked: true },
+        { hasPassword: false, googleLinked: true }
+    ]) {
+        assert.equal(
+            EventsView.renderGoogleAccount(status),
+            '<p role="status">Google is linked</p>'
+        );
+    }
+});

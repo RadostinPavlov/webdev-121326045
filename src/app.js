@@ -5,6 +5,7 @@ const pool = require('./db/db');
 const eventService = require('./services/event.service');
 const authService = require('./services/auth.service');
 const modelAssistanceService = require('./services/model-assistance.service');
+const { createGoogleAuthClient } = require('./lib/google-auth-client');
 const { createAuthRouter } = require('./routes/auth.routes');
 const { createEventRouter, createRegistrationRouter } = require('./routes/event.routes');
 
@@ -14,6 +15,7 @@ function createApp({
     production = process.env.NODE_ENV === 'production',
     eventService: injectedEventService = eventService,
     authService: injectedAuthService = authService,
+    googleAuthClient = createGoogleAuthClient(),
     modelAssistanceService: injectedModelAssistanceService = modelAssistanceService
 }) {
     const app = express();
@@ -52,7 +54,7 @@ function createApp({
         }
     });
 
-    app.use('/api/auth', createAuthRouter(injectedAuthService));
+    app.use('/api/auth', createAuthRouter(injectedAuthService, googleAuthClient));
     app.use(
         '/api/events',
         createEventRouter(injectedEventService, injectedModelAssistanceService)
