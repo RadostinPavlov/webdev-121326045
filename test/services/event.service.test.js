@@ -217,7 +217,7 @@ test('AC-1 a full event rejects registration without adding a row', async () => 
     await assertServiceError(
         service.registerForEvent(1, 200),
         'EVENT_FULL',
-        'This event is FULL'
+        'This event is full'
     );
     assert.deepEqual(registrations, [registration]);
 });
