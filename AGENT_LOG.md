@@ -206,3 +206,20 @@ Read with `git diff --stat ab22335 HEAD` and `git diff ab22335 HEAD` (ab22335 is
   - git log -p searched for real Gemini, Neon and Google keys: nothing found
 - Went wrong: the account section offered "Re-enter your password to link Google" to a Google-only account with no password; fixed on my request. A screenshot I sent showed the Neon password and SESSION_SECRET in clear text, so I reset the Neon password and generated a new SESSION_SECRET before the first deploy
 - Changed by hand: created the Neon project and the Render service; set every Render variable in the dashboard; created the Google OAuth client and its two redirect URIs; set PUBLIC_BASE_URL and the Google client in .env; READINESS.md, the docs/UI.md notes and the SPEC.md screen table were drafted with Claude from my own measurements and screenshots; I checked every claim against the live site and changed what did not match
+
+## 2026-12-05 · Exercise 5: review of IvanTsochev/webdev-121326003-v2 (Gemini CLI, Copilot, Claude)
+- Goal: an adversarial review of my partner's project at commit 6757ce4, read-only, with every finding confirmed or rejected with evidence
+- Delegated:
+  - Pass A, Gemini CLI in a codespace on the partner's repo, skeptical-reviewer prompt in Bulgarian, read-only
+  - Pass B, Copilot Chat in a new session (Copilot Fusion, Standard) with no attached context, attacker prompt in English over every HTTP route and MCP tool
+  - Claude read the code with me and wrote the local reproduction tests (/tmp/repro.test.js, never committed)
+- Checkpoints:
+  - the partner's npm test: 187/187 pass on the local copy
+  - the reproduction tests: 5 red (R1–R4, which proves the issues exist), 1 green (another member cannot cancel my sign-up: 403)
+  - every file:line the agents cited was opened; 4 of Pass A's 9 lines were wrong
+  - contrast claim (R13) checked by computing the WCAG ratio of every text/background token pair: lowest 6.0:1, so false positive
+  - on the live site Chrome blocked /api/auth/google/start as a dangerous site (R14); I did not bypass the warning
+  - three docs/UI.md items (focus, 380 px, labels) checked by hand on a local copy on port 3001 in a separate database; npm audit: 0 vulnerabilities
+  - Pass A precision 6/9, Pass B 1/1; R1 (organizer demo accounts with the README password on the live site) and R14 were found by no agent
+- Went wrong: gemini-3.8-flash did not answer (6 attempts, about 4 minutes), so Pass A ran on gemini-3.5-flash-lite after /model; Gemini asked to write pass-a.md into the partner's repository and I refused (read-only pass); the partner's codespace showed "Sign In" for Copilot, so the credits were read on github.com
+- Changed by hand: every verdict and severity in REVIEW.md; Pass A's MCP token finding lowered from medium to low; I sent R1 and R14 to the partner and the lecturer privately before pushing; I deleted the codespace on the partner's repo, and my Gemini key with it
