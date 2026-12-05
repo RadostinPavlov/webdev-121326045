@@ -11,7 +11,7 @@ Club events
 - Provide a centralized event catalog.
 - Allow users to register and authenticate securely.
 - Allow members to register for and cancel participation in events.
-- Allow organizers to create, edit, and cancel events.
+- Allow organizers to create events.
 - Enforce event capacity restrictions.
 - Provide organizers with participant information.
 - Integrate AI assistance for generating event descriptions and extracting event information from posters.
@@ -23,6 +23,7 @@ Club events
 - No email or push notifications: members check the site.
 - No mobile app: one web UI that also works on a phone screen.
 - No cancellation deadline: a member can cancel their registration any time before the event.
+- No editing or cancelling of events by organizers in this version: an event is fixed once created.
 
 ## Constraints
 - Node with Express, PostgreSQL, plain HTML and JavaScript in the UI.
@@ -33,10 +34,12 @@ Club events
 <!-- Which model, which modality, and what it does for a user.
      Name three things or the check fails: the input it receives, the output it produces,
      and what happens when the model is slow, rate-limited or wrong. -->
-- Model: Google Gemini API, called only from the server with `GEMINI_API_KEY`.
+- Model: Google Gemini API, `gemini-3-flash-preview` (set in `MODEL_NAME`), called only from the server with `GEMINI_API_KEY`.
+- Why this model: it accepts both text and images, so one model covers description drafts and poster extraction; it answers within the 10-second timeout and costs about $0.001 per call, and the free tier was enough for development.
 - Input: For description drafts, the organizer's event title, date, time, venue, audience and notes. For poster extraction, the uploaded poster image.
 - Output: A suggested event description or structured event details extracted from the poster. Validate the output's format and values, check dates and capacity against the event data, and require organizer confirmation before saving.
 - When it fails: Use a 10-second timeout. If the provider times out, is rate-limited, or returns invalid data, show a clear message and keep the manual event form usable without an AI suggestion. Never save unconfirmed model output.
+- Data that leaves the app: for a description draft, only the title, date, time, venue, audience and notes the organizer typed; for poster extraction, only the uploaded image. No names, emails, passwords or registration data are sent to Google.
 
 ## Auth
 <!-- Local sign-in plus at least one provider. Say how an account signing in both ways stays one account. -->
@@ -53,10 +56,6 @@ Club events
 |`list_upcoming_events` | Lists upcoming events with their dates and remaining places. | Signed-in members |
 | `register_for_event` | Registers the signed-in member for an event if places are available. | Signed-in members |
 | `cancel_registration` | Cancels the signed-in member's registration for an event. | Signed-in members |
-| `create_event` | Creates an event with a title, date and capacity limit. | Organizers |
-| `update_event` | Updates the details of an event managed by the organizer. | Organizer of that event |
-| `cancel_event` | Cancels an event managed by the organizer. | Organizer of that event |
-| `list_event_attendees` | Lists the members registered for an event managed by the organizer. | Organizer of that event |
 
 ## UI
 <!-- Stack, and the three or more screens. The graded checklist lives in docs/UI.md. -->
