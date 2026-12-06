@@ -445,3 +445,31 @@ test('AC-20 and AC-22 assistant requests expose loading and error states', async
     assert.match(ui.organizerHtml, /Poster service unavailable/);
     assert.equal(requests.length, 3);
 });
+
+// R4 (partner review): the submit handler built the event without the Time field, so every
+// event was created at 00:00 and an event later today was refused as not in the future.
+test('R4 the create-event form passes the Time field on to the API', async () => {
+    const { eventFromForm } = require('../../src/public/js/events.js');
+    const values = {
+        title: 'Evening game', date: '2100-06-01', time: '19:30', capacity: '12',
+        description: '', venue: 'Room 2', audience: '', notes: ''
+    };
+    const formData = { get: (name) => values[name] ?? null };
+
+    assert.equal(typeof eventFromForm, 'function');
+    const event = eventFromForm(formData);
+    assert.equal(event.time, '19:30');
+
+    const requests = [];
+    const ui = createPage(async (url, options = {}) => {
+        requests.push({ url, options });
+        if (url === '/api/events' && options.method === 'POST') {
+            return response(201, { id: 9, ...JSON.parse(options.body) });
+        }
+        return response(200, []);
+    });
+    await ui.page.createEvent(event);
+
+    const posted = JSON.parse(requests.find((r) => r.options.method === 'POST').options.body);
+    assert.equal(posted.date, new Date('2100-06-01T19:30').toISOString());
+});
