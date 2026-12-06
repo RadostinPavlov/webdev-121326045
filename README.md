@@ -17,7 +17,7 @@ The course setup page explains accounts, sign-in, free limits and what to do if 
 ## Seed Account
 For testing and development, you can use the following seeded account:
 - **Email**: `member@example.com`
-- **Password**: `password123`
+- **Password**: `password123` (only on a local copy after `npm run db:setup`; the live site uses different passwords)
 
 ## What is already here
 
