@@ -195,3 +195,24 @@ test('tools/list retains Exercise 1 tools and advertises all three event tools',
     );
     assert.ok(result.result.tools.every((tool) => tool.description.length >= 20));
 });
+
+// R9 (partner review): MCP passed 3000000000 to the database and returned PostgreSQL's own
+// error text to the caller.
+test('R9 MCP rejects ids above the integer range and never returns database error text', async () => {
+    const tooBig = createFixture();
+    const result = await tooBig.handler(call(1, 'register_for_event', { event_id: 3000000000 }));
+    assert.equal(result.result.isError, true);
+    assert.match(result.result.content[0].text, /event_id must be a positive integer/);
+    assert.equal(tooBig.calls.some(([name]) => name === 'registerForEvent'), false);
+
+    const leaky = createFixture({
+        service: {
+            async registerForEvent() {
+                throw new Error('value "3000000000" is out of range for type integer');
+            }
+        }
+    });
+    const leaked = await leaky.handler(call(2, 'register_for_event', { event_id: 1 }));
+    assert.equal(leaked.result.isError, true);
+    assert.equal(leaked.result.content[0].text, 'The event operation failed');
+});

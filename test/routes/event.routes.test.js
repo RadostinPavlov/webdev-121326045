@@ -1068,3 +1068,19 @@ test('R3 a session whose user was deleted is treated as signed out', async (t) =
         assert.equal(response.status, 401);
     });
 });
+
+// R9 (partner review): ids and capacities above the PostgreSQL integer range reached the
+// database and came back as 500.
+test('R9 an id above the integer range is rejected with 400 before the database', async (t) => {
+    await withHarness(t, {}, async (harness) => {
+        const cookie = await harness.cookieFor({ id: 200, role: 'organizer' });
+        for (const [method, path] of [
+            ['POST', '/api/events/3000000000/registrations'],
+            ['DELETE', '/api/registrations/3000000000'],
+            ['GET', '/api/events/3000000000/attendees']
+        ]) {
+            const response = await request(harness, path, jsonOptions(method, cookie));
+            assert.equal(response.status, 400, `${method} ${path}`);
+        }
+    });
+});
