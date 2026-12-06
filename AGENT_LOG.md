@@ -224,3 +224,15 @@ Read with `git diff --stat ab22335 HEAD` and `git diff ab22335 HEAD` (ab22335 is
 - Went wrong: gemini-3.8-flash did not answer (6 attempts, about 4 minutes), so Pass A ran on gemini-3.5-flash-lite after /model; Gemini asked to write pass-a.md into the partner's repository and I refused (read-only pass); the partner's codespace showed "Sign In" for Copilot, so the credits were read on github.com
 - Changed by hand: every verdict and severity in REVIEW.md; Pass A's MCP token finding lowered from medium to low; I sent R1 and R14 to the partner and the lecturer privately before pushing; I deleted the codespace on the partner's repo, and my Gemini key with it
 - 2026-12-06, by hand: replaced the three demo passwords on Neon with random ones (a node script with hashPassword and UPDATE users); password123 on the live site now gets 401
+
+## 2026-12-06 · Exercise 5: replies to the partner's review (Claude)
+- Goal: answer every finding in Ivan Tsochev's review of my commit 6b4c11a (17 findings, branch ex5-review): fix with a failing test first, or accept with a reason
+- Delegated: Claude wrote one failing test per finding I chose to fix (R1, R2, R3, R4, R9, R10, R11, R17), committed as test(Rn), then the fix as fix(Rn); the replies table in REVIEW.md and gap 8 in READINESS.md were drafted with Claude
+- Checkpoints:
+  - after the test commits: 12 tests red, the rest green; after the fixes: npm test 151/151; coverage services 100/100/100, src 83.28 % lines
+  - the first R1 fix put the guard in src/db/setup.js, which loaded setup.js into the coverage run and dropped src/ to 78.49 %; the guard moved to src/db/reset-guard.js before anything was pushed
+  - the R17 fix needed getEventById in the old service test fixture, added in the fix commit
+  - against a real local PostgreSQL: sign-in sets `SameSite=Lax`; an event at 19:30 is stored at 19:30; an organizer demoted in the database gets 403 with the old cookie; id 3000000000 gets 400; a form-encoded sign-in gets 400; db:setup against a Neon-style URL refuses
+  - ex2 32/32, ex3 18/18
+- Went wrong: my own R5 against the partner said 7 of 10 screenshots were missing; I had cut the `ls` output with `head`. He disputed it with `git ls-tree`, he was right, and REVIEW.md now says so
+- Changed by hand: which findings to fix and which to accept (R5–R8, R13–R16 are accepted and listed in READINESS.md gap 8; R12 was already fixed in d94e9a5); I pushed the test commits first and watched CI go red before pushing the fixes
