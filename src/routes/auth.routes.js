@@ -25,7 +25,9 @@ function createAuthRouter(
     router.post('/login', async (req, res, next) => {
         const { email, password } = req.body;
 
-        if (!email || !password) {
+        // Only strings go on to the service: anything else used to reach scrypt, answer 500
+        // and put the value in the log (R10).
+        if (typeof email !== 'string' || !email || typeof password !== 'string' || !password) {
             return res.status(400).json({ error: 'Email and password are required' });
         }
 
