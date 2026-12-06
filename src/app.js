@@ -30,11 +30,19 @@ function createApp({
         }
         return jsonParser(req, res, next);
     });
-    app.use(express.urlencoded({ extended: true }));
+    // Only JSON bodies are read: an HTML form on another site cannot post to the API (R2).
+    app.use((req, res, next) => {
+        if (req.body === undefined) {
+            req.body = {};
+        }
+        next();
+    });
     const sessionMiddleware = session({
         ...sessionOptions,
         cookie: {
             ...sessionOptions.cookie,
+            // Lax: the browser does not send the cookie with a POST from another site (R2).
+            sameSite: 'lax',
             secure: production || sessionOptions.cookie?.secure
         }
     });
