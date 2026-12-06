@@ -28,7 +28,8 @@ function createHarness({
     authService: injectedAuthService,
     healthCheck = async () => {},
     production = false,
-    sessionStore = new session.MemoryStore()
+    sessionStore = new session.MemoryStore(),
+    loadUser
 } = {}) {
     const eventRows = new Map(events.map((event) => [event.id, { ...event }]));
     const registrationRows = registrations.map((registration) => ({ ...registration }));
@@ -100,6 +101,7 @@ function createHarness({
             ? { modelAssistanceService: injectedModelAssistanceService }
             : {}),
         ...(injectedAuthService ? { authService: injectedAuthService } : {}),
+        ...(loadUser ? { loadUser } : {}),
         sessionOptions: {
             store,
             secret: SESSION_SECRET,
@@ -1037,5 +1039,32 @@ test('R2 an HTML form body is not accepted as a sign-in', async (t) => {
 
         assert.equal(response.status, 400);
         assert.equal(response.headers.get('set-cookie'), null);
+    });
+});
+
+// R3 (partner review): the role was copied into the session at sign-in and trusted for 30 days,
+// so an organizer whose role was taken away in the database could still create events.
+test('R3 an organizer demoted in the database can no longer create events', async (t) => {
+    const roles = new Map([[40, 'member']]);
+    const loadUser = async (id) => (roles.has(id) ? { id, email: 'former@example.com', role: roles.get(id) } : null);
+    await withHarness(t, { loadUser }, async (harness) => {
+        const cookie = await harness.cookieFor({ id: 40, role: 'organizer' });
+        const response = await request(harness, '/api/events', jsonOptions('POST', cookie, {
+            title: 'Should not exist',
+            date: futureDate(3).toISOString(),
+            capacity: 5
+        }));
+
+        assert.equal(response.status, 403);
+        assert.equal(harness.eventRows.size, 3);
+    });
+});
+
+test('R3 a session whose user was deleted is treated as signed out', async (t) => {
+    await withHarness(t, { loadUser: async () => null }, async (harness) => {
+        const cookie = await harness.cookieFor({ id: 41, role: 'organizer' });
+        const response = await request(harness, '/api/events', jsonOptions('GET', cookie));
+
+        assert.equal(response.status, 401);
     });
 });
