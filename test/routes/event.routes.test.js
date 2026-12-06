@@ -1084,3 +1084,28 @@ test('R9 an id above the integer range is rejected with 400 before the database'
         }
     });
 });
+
+// R10 (partner review): a password that is not a string reached scrypt, answered 500 and the
+// value itself ended up in the log.
+test('R10 a sign-in with a non-string email or password is a 400 and never reaches the service', async (t) => {
+    const received = [];
+    const authService = {
+        async login(email, password) {
+            received.push(password);
+            if (typeof password !== 'string') {
+                throw new TypeError(`Received type ${typeof password} (${password})`);
+            }
+            return null;
+        }
+    };
+    await withHarness(t, { authService }, async (harness) => {
+        for (const body of [
+            { email: 'member@example.com', password: 12345678 },
+            { email: ['member@example.com'], password: 'secret' }
+        ]) {
+            const response = await request(harness, '/api/auth/login', jsonOptions('POST', null, body));
+            assert.equal(response.status, 400);
+        }
+        assert.deepEqual(received, []);
+    });
+});
