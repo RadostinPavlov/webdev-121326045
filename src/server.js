@@ -22,6 +22,7 @@ function startServer(environment = process.env) {
 
     const app = createApp({
         eventService: require('./services/event.service'),
+        loadUser: require('./db/user.db').findUserById,
         production,
         sessionOptions: {
             store: new pgSession({

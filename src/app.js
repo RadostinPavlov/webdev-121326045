@@ -16,7 +16,8 @@ function createApp({
     eventService: injectedEventService = eventService,
     authService: injectedAuthService = authService,
     googleAuthClient = createGoogleAuthClient(),
-    modelAssistanceService: injectedModelAssistanceService = modelAssistanceService
+    modelAssistanceService: injectedModelAssistanceService = modelAssistanceService,
+    loadUser = null
 }) {
     const app = express();
     if (production) {
@@ -51,6 +52,24 @@ function createApp({
             return next();
         }
         return sessionMiddleware(req, res, next);
+    });
+
+    // The role is read from the database on every request, not trusted from the session (R3).
+    app.use(async (req, res, next) => {
+        if (!loadUser || !req.session?.user) {
+            return next();
+        }
+        try {
+            const current = await loadUser(req.session.user.id);
+            if (current) {
+                req.session.user = { ...req.session.user, role: current.role };
+            } else {
+                delete req.session.user;
+            }
+            return next();
+        } catch (error) {
+            return next(error);
+        }
     });
 
     app.get('/health', async (req, res) => {
