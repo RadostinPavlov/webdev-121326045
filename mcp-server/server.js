@@ -197,13 +197,24 @@ function createHandler({
     };
 }
 
+// One malformed line gets a JSON-RPC parse error instead of stopping the server (R11).
+async function handleLine(handle, line) {
+    let message;
+    try {
+        message = JSON.parse(line);
+    } catch {
+        return { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } };
+    }
+    return handle(message);
+}
+
 function start() {
     const lines = readline.createInterface({ input: process.stdin });
     const handle = createHandler();
 
     lines.on('line', async (line) => {
         console.error('got: ' + line);
-        const reply = await handle(JSON.parse(line));
+        const reply = await handleLine(handle, line);
         if (reply) {
             process.stdout.write(JSON.stringify(reply) + '\n');
         }
@@ -214,4 +225,4 @@ if (require.main === module) {
     start();
 }
 
-module.exports = { createHandler, tools };
+module.exports = { createHandler, handleLine, tools };
