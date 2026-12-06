@@ -34,6 +34,9 @@ function createFixture({ event, registrations = [] } = {}) {
                 }
             });
         },
+        async getEventById(eventId) {
+            return events.get(eventId) ?? null;
+        },
         async getRegistrationById(registrationId) {
             return storedRegistrations.find(
                 (registration) => registration.id === registrationId

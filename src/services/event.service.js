@@ -111,6 +111,14 @@ function createEventService(data) {
                 );
             }
 
+            const event = await data.getEventById(registration.eventId);
+            if (event && new Date(event.date).getTime() <= Date.now()) {
+                throw createServiceError(
+                    'EVENT_STARTED',
+                    'This event has already started'
+                );
+            }
+
             await data.deleteRegistration(registrationId, userId);
             return { message: 'Registration cancelled' };
         }
