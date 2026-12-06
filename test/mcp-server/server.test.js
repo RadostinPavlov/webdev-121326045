@@ -216,3 +216,17 @@ test('R9 MCP rejects ids above the integer range and never returns database erro
     assert.equal(leaked.result.isError, true);
     assert.equal(leaked.result.content[0].text, 'The event operation failed');
 });
+
+// R11 (partner review): one malformed line made JSON.parse throw and the process exit.
+test('R11 a malformed line gets a parse error and the server keeps answering', async () => {
+    const { handleLine } = require('../../mcp-server/server');
+    const { handler } = createFixture();
+
+    assert.equal(typeof handleLine, 'function');
+    const broken = await handleLine(handler, '{not json');
+    assert.deepEqual(broken, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
+
+    const next = await handleLine(handler, JSON.stringify(call(3, 'list_upcoming_events')));
+    assert.equal(next.id, 3);
+    assert.equal(next.result.isError, false);
+});
