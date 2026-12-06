@@ -999,3 +999,43 @@ test('production trusts one proxy and emits a secure session cookie', async (t) 
         assert.match(response.headers.get('set-cookie'), /;\s*Secure(?:;|$)/i);
     });
 });
+
+// R2 (partner review): a page on another site could act as the signed-in member, because the
+// session cookie had no SameSite attribute and HTML form bodies were accepted.
+test('R2 the session cookie is SameSite=Lax', async (t) => {
+    const authService = {
+        async login(email, password) {
+            return password === 'right' ? { id: 1, email, role: 'member' } : null;
+        }
+    };
+    await withHarness(t, { authService }, async (harness) => {
+        const response = await request(harness, '/api/auth/login', jsonOptions('POST', null, {
+            email: 'member@example.com',
+            password: 'right'
+        }));
+
+        assert.equal(response.status, 200);
+        assert.match(response.headers.get('set-cookie'), /SameSite=Lax/i);
+    });
+});
+
+test('R2 an HTML form body is not accepted as a sign-in', async (t) => {
+    const authService = {
+        async login(email, password) {
+            return password === 'right' ? { id: 1, email, role: 'member' } : null;
+        }
+    };
+    await withHarness(t, { authService }, async (harness) => {
+        const response = await request(harness, '/api/auth/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Origin: 'https://evil.example'
+            },
+            body: 'email=member%40example.com&password=right'
+        });
+
+        assert.equal(response.status, 400);
+        assert.equal(response.headers.get('set-cookie'), null);
+    });
+});
