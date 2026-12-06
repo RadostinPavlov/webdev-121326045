@@ -403,6 +403,12 @@
         };
     }
 
+    // Every field of the create-event form, Time included (R4: it used to be left out).
+    function eventFromForm(formData) {
+        const fields = ['title', 'date', 'time', 'capacity', 'description', 'venue', 'audience', 'notes'];
+        return Object.fromEntries(fields.map((name) => [name, formData.get(name)]));
+    }
+
     function mount(document, root) {
         const container = document.getElementById('eventsList');
         const organizerContainer = document.getElementById('organizerSection');
@@ -471,16 +477,7 @@
         organizerContainer.addEventListener('submit', (event) => {
             if (event.target.matches('form[data-form="create-event"]')) {
                 event.preventDefault();
-                const formData = new FormData(event.target);
-                page.createEvent({
-                    title: formData.get('title'),
-                    date: formData.get('date'),
-                    capacity: formData.get('capacity'),
-                    description: formData.get('description'),
-                    venue: formData.get('venue'),
-                    audience: formData.get('audience'),
-                    notes: formData.get('notes')
-                });
+                page.createEvent(eventFromForm(new FormData(event.target)));
             }
         });
 
@@ -533,5 +530,5 @@
             });
     }
 
-    return { createEventsPage, mount };
+    return { createEventsPage, mount, eventFromForm };
 }));
