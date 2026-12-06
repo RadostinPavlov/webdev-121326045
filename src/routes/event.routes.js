@@ -7,7 +7,8 @@ function parseId(value) {
     }
 
     const id = Number(value);
-    return Number.isSafeInteger(id) ? id : null;
+    // PostgreSQL INTEGER stops at 2147483647; larger ids never reach the database (R9).
+    return id <= 2147483647 ? id : null;
 }
 
 function sendServiceError(res, error, next) {

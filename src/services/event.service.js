@@ -16,7 +16,8 @@ function validateNewEvent(input) {
         Number.isNaN(date.getTime()) ||
         date.getTime() <= Date.now() ||
         !Number.isInteger(capacity) ||
-        capacity <= 0
+        capacity <= 0 ||
+        capacity > 2147483647
     ) {
         throw createServiceError(
             'VALIDATION_ERROR',

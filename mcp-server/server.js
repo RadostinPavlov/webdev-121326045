@@ -60,14 +60,17 @@ function textResult(id, text, isError) {
 }
 
 function positiveInteger(value, name) {
-    if (!Number.isSafeInteger(value) || value <= 0) {
-        throw new Error(`${name} must be a positive integer`);
+    if (!Number.isInteger(value) || value <= 0 || value > 2147483647) {
+        throw Object.assign(new Error(`${name} must be a positive integer`), {
+            code: 'VALIDATION_ERROR'
+        });
     }
     return value;
 }
 
+// Only the service's own errors (they carry a code) are shown; database text stays inside (R9).
 function readableError(error) {
-    if (error && typeof error.message === 'string' && error.message.length > 0) {
+    if (error?.code && typeof error.message === 'string' && error.message.length > 0) {
         return error.message;
     }
     return 'The event operation failed';
