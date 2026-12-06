@@ -12,7 +12,7 @@ ClubEvents is a web app for club members to discover events, register for or can
 - Run: npm start
 - Test: npm test
 - Database migrations: npm run db:migrate
-- Database setup (migrates, then truncates and reseeds): npm run db:setup
+- Database setup (migrates, then truncates and reseeds; refuses a database that is not on this machine unless ALLOW_DB_RESET=yes): npm run db:setup
 - Coverage: `npm run coverage`
 - MCP server: npm run --silent mcp
 
